@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoE 2 Campaign Checklist</title>
+<style>
+:root { color-scheme: dark; }
+body { max-width: 760px; margin: 24px auto; padding: 0 12px; font: 14px/1.5 system-ui, sans-serif; }
+h1 { font-size: 22px; margin: 0; }
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.profile-control { text-align: right; white-space: nowrap; }
+.current-profile { display: block; color: #aaa; font-size: 12px; margin-top: 2px; white-space: normal; overflow-wrap: anywhere; max-width: 180px; }
+dialog { width: min(380px, calc(100% - 32px)); padding: 14px; border: 1px solid #666; }
+dialog::backdrop { background: #0008; }
+.dialog-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.dialog-head strong { flex: 1; font-size: 16px; }
+.profile-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid #444; }
+.profile-select { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; text-align: left; background: none; border: 1px solid transparent; padding: 6px; color: inherit; font: inherit; }
+.profile-select[aria-pressed="true"] { border-color: #888; }
+.profile-name { overflow-wrap: anywhere; flex: 1; }
+.profile-count { color: #aaa; white-space: nowrap; font-size: 12px; }
+.icon-button { font: inherit; font-size: 17px; min-width: 28px; padding: 2px 5px; }
+.profile-input { flex: 1; width: 0; min-width: 0; padding: 6px; font: inherit; }
+.version { font-size: 12px; color: #aaa; margin: 20px 0 0; }
+.version a { color: inherit; }
+.controls { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+button, summary, label { cursor: pointer; }
+details { margin: 12px 0; }
+summary { font-size: 16px; font-weight: bold; }
+.reward { display: grid; grid-template-columns: auto 1fr 1fr; align-items: start; gap: 10px; padding: 6px 0 6px 18px; border-bottom: 1px solid #444; }
+.reward input { margin-top: 4px; }
+.zone { display: block; color: #aaa; font-size: 12px; }
+.stat { color: #b1c9a9; }
+.stat.points { color: #e4b980; }
+.done { text-decoration: line-through; opacity: .6; }
+[hidden] { display: none !important; }
+@media (max-width: 480px) { .reward { grid-template-columns: auto 1fr; } .stat { grid-column: 2; } }
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>PoE 2 Campaign Checklist</h1>
+  <div class="profile-control"><button id="change-profile" type="button">Change profile</button><span id="current-profile" class="current-profile"></span></div>
+</div>
+<dialog id="profiles-dialog" aria-labelledby="profiles-title">
+  <div class="dialog-head"><strong id="profiles-title">Profiles</strong><button type="button" id="add-profile" class="icon-button" aria-label="New profile">+</button><button type="button" id="close-profiles" class="icon-button" aria-label="Close profiles">×</button></div>
+  <div id="profiles-list"></div>
+</dialog>
+<div class="controls"><label><input type="checkbox" id="hide"> Hide completed</label><button id="reset" type="button">Reset</button><span id="storage-error" hidden role="status">Local storage unavailable</span></div>
+<div id="acts"></div>
+<p class="version">Game version 1.0 | Last updated: 2026-12-22 | Source: <a href="https://playercounthq.com/meta/path-of-exile/poe2-campaign-checklist" target="_blank" rel="noopener noreferrer">PlayerCount HQ</a>, <a href="https://allthings.how/path-of-exile-2-permanent-quest-bonuses/" target="_blank" rel="noopener noreferrer">All Things How</a>, <a href="https://www.gamesnews.gg/guides/poe-2-leveling-guide-1-0-acts-permanent-buffs-passive-points" target="_blank" rel="noopener noreferrer">GamesNews</a></p>
+<!-- Reward data from the 1.0 campaign sources; exact charm effects vary across guides, and unconfirmed additional rewards are excluded. -->
+<script>
+'use strict';
+const data = [
+[
+['beira','Beira','Clearfell','+10% Cold Resistance','Use the dropped head'],
+['crowbell','The Crowbell','Hunting Grounds','+2 Weapon Set points','Use the reward book',2],
+['king','King in the Mists','Freythorn','+30 Spirit','Use the Gembloom Skull'],
+['lute',"Una’s Lost Lute",'Ogham Farmlands','+2 Weapon Set points','Return lute to Una and use book',2],
+['candlemass','Candlemass','Ogham Manor','+20 maximum Life','Use the dropped essence']
+],
+[
+['kabala','Kabala','Keth','+2 Weapon Set points','Use the reward book',2],
+['vows','Ancient Vows','Valley of the Titans','+1 Charm Slot; 30% Charm Charges gained / Effect Duration','Collect both clan relics and use the altar; 1.0 guides differ on exact effects, so verify in-game.'],
+['letter','Final Letter (Tradition’s Toll)','Deshar','+2 Weapon Set points','Return letter to Shambrin and use book',2],
+['garukhan','Sisters of Garukhan','Spires of Deshar','+10% Lightning Resistance','Interact with shrine']
+],
+[
+['silverfist','Mighty Silverfist','Jungle Ruins','+2 Weapon Set points','Use the reward book',2],
+['venom','The Slithering Dead','Venom Crypts','25% Stun Threshold / 30% Elemental Ailment Threshold / 25% Mana Regeneration','Bring Corpse-snake Venom to Servi; choose one'],
+['blackjaw','Blackjaw','Jiquani’s Machinarium','+10% Fire Resistance','Use The Flame Core'],
+['ignagduk','Ignagduk','Azak Bog','+30 Spirit','Use the Gemrot Skull'],
+['heart','Sacrificial Heart','Aggorat','+2 Weapon Set points','Bring heart to sacrifice altar',2]
+],
+[
+['mists','Dark Mists','Journey’s End','+2 Weapon Set points','Use Mist-shrouded Tome',2],
+['navali','Navali’s Rest','Eye of Hinekora','5% increased maximum Mana','Interact with the resting place'],
+['tawhoa','Tawhoa’s Test','Halls of the Dead','+5 Dexterity / +5% Lightning Resistance','Choose one tattoo'],
+['tasalio','Tasalio’s Test','Halls of the Dead','+5 Intelligence / +5% Cold Resistance','Choose one tattoo'],
+['ngamahu','Ngamahu’s Test','Halls of the Dead','+5 Strength / +5% Fire Resistance','Choose one tattoo'],
+['yama','Trial of the Ancestors','Halls of the Dead','+2 Weapon Set points','Complete trial and claim Tattoo of Hinekora',2],
+['white','Great White One (Tribal Medicine)','Whakapanu Island','30% increased Armour, Evasion and ES / 15% of Armour applies to Elemental Damage, Deflection Rating equal to 12% of Evasion, 12% faster ES recharge start','Rakiata: 15% of armour applies to elemental damage; deflection rating equal to 12% of evasion; 12% faster ES recharge start'],
+['justice','Goddess of Justice','Abandoned Prison','30% increased Life / Mana recovery from flasks','Choose one']
+],
+[
+['cisterns','Restoring the Supply','The Cisterns','5% increased maximum Life','Claim and use Mysterious Vial'],
+['thrax','Thrax (Dear Veronica)','Grand Arena','+2 Weapon Set points','Complete quest and use reward book',2],
+['blight','The Blighted','Blighted Crypt','+40 Spirit','Claim and use Gemcrust Skull'],
+['armando','Pleasure and Pain','Den of Pleasure','+2 Weapon Set points','Claim and use reward book',2]
+],
+[
+['oriana','Oriana (The Edge of Oblivion)','Oriana’s Dream','+2 Weapon Set points','Claim quest reward',2],
+['legacy','Legacy of the Precursors','End of campaign','+2 Weapon Set points','Claim Doryani’s reward book',2]
+]
+];
+const key = 'poe2-campaign-checklist-v1';
+const ids = new Set(data.flat().map(row => row[0]));
+const storageError = document.getElementById('storage-error');
+let done = new Set(), hide = false;
+let profiles = [{ id: 1, name: 'Unnamed 1', done: [] }];
+let activeId = 1, nextId = 2;
+const cleanDone = value => [...new Set((Array.isArray(value) ? value : []).filter(id => ids.has(id)))];
+try {
+  const saved = JSON.parse(localStorage.getItem(key) || '{}') || {};
+  hide = saved.hide === true;
+  if (Array.isArray(saved.profiles)) {
+    const usable = saved.profiles.filter(p => p && Number.isSafeInteger(p.id) && p.id > 0);
+    if (usable.length) {
+      profiles = usable.map(p => ({ id: p.id, name: String(p.name || 'Unnamed ' + p.id), done: cleanDone(p.done) }));
+      activeId = profiles.some(p => p.id === saved.activeId) ? saved.activeId : profiles[0].id;
+      nextId = Math.max(Number.isSafeInteger(saved.nextId) ? saved.nextId : 2, ...profiles.map(p => p.id + 1));
+    }
+  } else {
+    // Migrate checkboxes from the original single-profile checklist.
+    profiles[0].done = cleanDone(saved.done);
+  }
+} catch { storageError.hidden = false; }
+const activeProfile = () => profiles.find(p => p.id === activeId);
+done = new Set(activeProfile().done);
+
+function save() {
+  activeProfile().done = [...done];
+  try {
+    localStorage.setItem(key, JSON.stringify({ profiles, activeId, nextId, hide, done: [...done] }));
+    storageError.hidden = true;
+  } catch { storageError.hidden = false; }
+}
+
+const profileDialog = document.getElementById('profiles-dialog');
+const profileList = document.getElementById('profiles-list');
+const currentName = document.getElementById('current-profile');
+function switchProfile(id) {
+  activeProfile().done = [...done];
+  activeId = id;
+  done = new Set(activeProfile().done);
+  save();
+  update();
+  renderProfiles();
+}
+function iconButton(symbol, label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'icon-button';
+  button.textContent = symbol;
+  button.setAttribute('aria-label', label);
+  button.addEventListener('click', action);
+  return button;
+}
+function renameProfile(profile, row, select) {
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'profile-input';
+  input.setAttribute('aria-label', 'Profile name');
+  input.maxLength = 80;
+  input.value = profile.name;
+  let finished = false;
+  function finish(commit) {
+    if (finished) return;
+    finished = true;
+    if (commit && input.value.trim()) profile.name = input.value.trim();
+    save();
+    update();
+    renderProfiles();
+  }
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+  row.replaceChild(input, select);
+  input.focus();
+  input.select();
+}
+function deleteProfile(profile) {
+  if (!confirm('Delete profile "' + profile.name + '" and its progress?')) return;
+  profiles = profiles.filter(p => p.id !== profile.id);
+  if (!profiles.length) {
+    profiles = [{ id: 1, name: 'Unnamed 1', done: [] }];
+    nextId = 2;
+  }
+  if (activeId === profile.id) {
+    activeId = profiles[0].id;
+    done = new Set(activeProfile().done);
+  }
+  save();
+  update();
+  renderProfiles();
+}
+function renderProfiles() {
+  profileList.replaceChildren();
+  for (const profile of profiles) {
+    const row = document.createElement('div');
+    row.className = 'profile-row';
+    const select = document.createElement('button');
+    select.type = 'button';
+    select.className = 'profile-select';
+    select.setAttribute('aria-pressed', String(profile.id === activeId));
+    const name = document.createElement('span');
+    name.className = 'profile-name';
+    name.textContent = profile.name;
+    const count = document.createElement('span');
+    count.className = 'profile-count';
+    count.textContent = 'Done ' + (profile.id === activeId ? done.size : profile.done.length);
+    select.append(name, count);
+    select.addEventListener('click', () => { switchProfile(profile.id); profileDialog.close(); });
+    row.append(select,
+      iconButton('✎', 'Rename ' + profile.name, () => renameProfile(profile, row, select)),
+      iconButton('🗑︎', 'Delete ' + profile.name, () => deleteProfile(profile)));
+    profileList.append(row);
+  }
+}
+document.getElementById('change-profile').addEventListener('click', () => {
+  renderProfiles();
+  profileDialog.showModal();
+});
+document.getElementById('close-profiles').addEventListener('click', () => profileDialog.close());
+document.getElementById('add-profile').addEventListener('click', () => {
+  const id = nextId++;
+  profiles.push({ id, name: 'Unnamed ' + id, done: [] });
+  switchProfile(id);
+});
+profileDialog.addEventListener('click', event => {
+  if (event.target === profileDialog) {
+    const rect = profileDialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) profileDialog.close();
+  }
+});
+
+const hideBox = document.getElementById('hide');
+hideBox.checked = hide;
+const acts = document.getElementById('acts');
+const panels = [];
+
+for (const [i, rewards] of data.entries()) {
+  const section = document.createElement('details');
+  section.open = i === 0;
+  const summary = document.createElement('summary');
+  summary.textContent = 'Act ' + (i + 1);
+  section.append(summary);
+  const rows = [];
+  for (const [id, name, zone, stat, hint, pts] of rewards) {
+    const row = document.createElement('label');
+    row.className = 'reward';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    const info = document.createElement('span');
+    info.textContent = name;
+    const location = document.createElement('span');
+    location.className = 'zone';
+    location.textContent = zone;
+    info.append(location);
+    const bonus = document.createElement('span');
+    bonus.className = pts ? 'stat points' : 'stat';
+    bonus.textContent = stat;
+    row.append(checkbox, info, bonus);
+    section.append(row);
+    rows.push({ id, row, checkbox });
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) done.add(id);
+      else done.delete(id);
+      save();
+      update();
+    });
+  }
+  acts.append(section);
+  panels.push({ summary, rows });
+}
+
+function update() {
+  currentName.textContent = activeProfile().name;
+  for (const { summary, rows } of panels) {
+    summary.classList.toggle('done', rows.every(({ id }) => done.has(id)));
+    for (const { id, row, checkbox } of rows) {
+      checkbox.checked = done.has(id);
+      row.classList.toggle('done', checkbox.checked);
+      row.hidden = hide && checkbox.checked;
+    }
+  }
+}
+
+hideBox.addEventListener('change', () => {
+  hide = hideBox.checked;
+  save();
+  update();
+});
+document.getElementById('reset').addEventListener('click', () => {
+  if (confirm('Clear all checked rewards for ' + activeProfile().name + '?')) {
+    done.clear();
+    save();
+    update();
+  }
+});
+save();
+update();
+</script>
+</body>
+</html>
