@@ -301,8 +301,6 @@ function update(resetPanels = false) {
     const hasCheckmarks = rows.some(({ id }) => done.has(id));
     if (resetPanels) {
       section.open = i <= lastCheckedAct;
-    } else if (i <= lastCheckedAct) {
-      section.open = true;
     }
     if (spoilerButton && (resetPanels || hasCheckmarks)) {
       spoilerButton.hidden = hasCheckmarks;
